@@ -1,0 +1,215 @@
+{% extends 'base.html' %}
+
+{% block title %}My Resumes - AI Resume Builder{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h3 class="mb-0">
+                        <i class="fas fa-list me-2"></i>My Generated Resumes
+                    </h3>
+                    <p class="mb-0 mt-2">View and download all your AI-generated resumes</p>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    {% if resumes %}
+                        <div class="row">
+                            {% for resume in resumes %}
+                            <div class="col-md-6 col-lg-4 mb-4">
+                                <div class="card h-100 resume-card">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <span class="badge bg-{{ resume.status|yesno:'success,warning,danger' }}">
+                                            {{ resume.status|title }}
+                                        </span>
+                                        <small class="text-muted">{{ resume.created_at|date:"M d, Y" }}</small>
+                                    </div>
+                                    <div class="card-body">
+                                        <h6 class="card-title">{{ resume.template.name }}</h6>
+                                        <p class="card-text">
+                                            <small class="text-muted">
+                                                Template: {{ resume.template.category|title }}
+                                            </small>
+                                        </p>
+                                        
+                                        {% if resume.customizations %}
+                                        <div class="mb-3">
+                                            <strong>Customizations:</strong>
+                                            <p class="text-muted small">{{ resume.customizations|truncatechars:100 }}</p>
+                                        </div>
+                                        {% endif %}
+                                        
+                                        <div class="d-grid gap-2">
+                                            {% if resume.status == 'completed' %}
+                                                <div class="btn-group" role="group">
+                                                    <a href="{% url 'resumes:download' resume.id %}?format=pdf" 
+                                                       class="btn btn-success btn-sm">
+                                                        <i class="fas fa-file-pdf me-1"></i>Download PDF
+                                                    </a>
+                                                    <a href="{% url 'resumes:download' resume.id %}?format=latex" 
+                                                       class="btn btn-outline-success btn-sm">
+                                                        <i class="fas fa-code me-1"></i>Download LaTeX
+                                                    </a>
+                                                </div>
+                                                <button type="button" class="btn btn-outline-primary btn-sm" 
+                                                        onclick="viewResume({{ resume.id }})">
+                                                    <i class="fas fa-eye me-1"></i>View Details
+                                                </button>
+                                            {% elif resume.status == 'processing' %}
+                                                <button class="btn btn-warning btn-sm" disabled>
+                                                    <i class="fas fa-spinner fa-spin me-1"></i>Processing...
+                                                </button>
+                                            {% else %}
+                                                <div class="alert alert-danger small">
+                                                    <i class="fas fa-exclamation-triangle me-1"></i>
+                                                    Generation failed
+                                                </div>
+                                                <button type="button" class="btn btn-outline-danger btn-sm" 
+                                                        onclick="viewResume({{ resume.id }})">
+                                                    <i class="fas fa-eye me-1"></i>View Error
+                                                </button>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+                            <h4>No resumes generated yet</h4>
+                            <p class="text-muted">Start by creating your first AI-generated resume!</p>
+                            <a href="{% url 'resumes:generate' %}" class="btn btn-primary">
+                                <i class="fas fa-magic me-2"></i>Generate Resume
+                            </a>
+                        </div>
+                    {% endif %}
+                    
+                    <!-- PDF Download Info -->
+                    <div class="alert alert-info mt-4">
+                        <h6><i class="fas fa-info-circle me-2"></i>PDF Download Information</h6>
+                        <p class="mb-2 small">
+                            <strong>PDF Downloads:</strong> To download resumes as PDFs, you need a LaTeX distribution installed on your system.
+                        </p>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <strong>Windows:</strong> Install <a href="https://miktex.org/" target="_blank">MiKTeX</a>
+                            </div>
+                            <div class="col-md-4">
+                                <strong>macOS:</strong> Install <a href="https://www.tug.org/mactex/" target="_blank">MacTeX</a>
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Linux:</strong> Install <code>texlive</code> package
+                            </div>
+                        </div>
+                        <p class="mb-0 small mt-2">
+                            <em>Note: If LaTeX is not installed, you can still download the LaTeX source code and compile it manually.</em>
+                        </p>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Resume Details Modal -->
+<div class="modal fade" id="resumeModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Resume Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="resumeModalBody">
+                <!-- Content will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.resume-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.resume-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+</style>
+
+<script>
+function viewResume(resumeId) {
+    // Load resume details via AJAX
+    fetch(`/api/resumes/generated/${resumeId}/`)
+        .then(response => response.json())
+        .then(data => {
+            const modalBody = document.getElementById('resumeModalBody');
+            let content = '';
+            
+            if (data.status === 'completed') {
+                content = `
+                    <div class="mb-3">
+                        <h6>Template: ${data.template.name}</h6>
+                        <p class="text-muted">${data.template.description}</p>
+                    </div>
+                    
+                    ${data.customizations ? `
+                        <div class="mb-3">
+                            <h6>Customizations:</h6>
+                            <p>${data.customizations}</p>
+                        </div>
+                    ` : ''}
+                    
+                    <div class="mb-3">
+                        <h6>Generated LaTeX (Preview):</h6>
+                        <pre class="bg-light p-3 rounded" style="max-height: 300px; overflow-y: auto;">${data.generated_latex.substring(0, 500)}...</pre>
+                    </div>
+                    
+                    <div class="text-center">
+                        <a href="/api/resumes/download/${resumeId}/" class="btn btn-success">
+                            <i class="fas fa-download me-2"></i>Download Full LaTeX
+                        </a>
+                    </div>
+                `;
+            } else if (data.status === 'failed') {
+                content = `
+                    <div class="alert alert-danger">
+                        <h6>Generation Failed</h6>
+                        <p>${data.error_message || 'Unknown error occurred'}</p>
+                    </div>
+                `;
+            } else {
+                content = `
+                    <div class="alert alert-warning">
+                        <h6>Processing</h6>
+                        <p>Your resume is still being generated. Please check back later.</p>
+                    </div>
+                `;
+            }
+            
+            modalBody.innerHTML = content;
+            new bootstrap.Modal(document.getElementById('resumeModal')).show();
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error loading resume details');
+        });
+}
+</script>
+{% endblock %} 

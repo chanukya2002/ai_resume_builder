@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - AI Resume Builder{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Welcome Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h2 class="card-title">
+                        <i class="fas fa-user-circle me-2"></i>Welcome, {{ user.first_name }}!
+                    </h2>
+                    <p class="card-text">Manage your profile and create professional resumes with AI assistance.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Status -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user me-2"></i>Profile Status
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if profile %}
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <span>Profile Complete</span>
+                        </div>
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <span>Ready to generate resumes</span>
+                        </div>
+                        <a href="{% url 'users:complete_profile' %}" class="btn btn-outline-primary">
+                            <i class="fas fa-edit me-2"></i>Edit Profile
+                        </a>
+                    {% else %}
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                            <span>Profile Incomplete</span>
+                        </div>
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="fas fa-info-circle text-info me-2"></i>
+                            <span>Complete your profile to start building resumes</span>
+                        </div>
+                        <a href="{% url 'users:complete_profile' %}" class="btn btn-primary">
+                            <i class="fas fa-user-plus me-2"></i>Complete Profile
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-file-alt me-2"></i>Resume Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'templates_manager:template_list' %}" class="btn btn-success">
+                            <i class="fas fa-palette me-2"></i>Choose Template
+                        </a>
+                        <a href="{% url 'resumes:generated_list' %}" class="btn btn-info">
+                            <i class="fas fa-list me-2"></i>View My Resumes
+                        </a>
+                        <a href="{% url 'resumes:generate' %}" class="btn btn-warning">
+                            <i class="fas fa-magic me-2"></i>Generate New Resume
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    {% if profile %}
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-briefcase fa-2x text-primary mb-2"></i>
+                    <h5 class="card-title">{{ profile.experience|length }}</h5>
+                    <p class="card-text">Experience Entries</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-graduation-cap fa-2x text-success mb-2"></i>
+                    <h5 class="card-title">{{ profile.education|length }}</h5>
+                    <p class="card-text">Education Entries</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-code fa-2x text-info mb-2"></i>
+                    <h5 class="card-title">{{ profile.skills|length }}</h5>
+                    <p class="card-text">Skill Categories</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-project-diagram fa-2x text-warning mb-2"></i>
+                    <h5 class="card-title">{{ profile.projects|length }}</h5>
+                    <p class="card-text">Projects</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Recent Activity -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-clock me-2"></i>Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="d-grid">
+                                <a href="{% url 'users:complete_profile' %}" class="btn btn-outline-primary">
+                                    <i class="fas fa-user-edit me-2"></i>Update Profile
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="d-grid">
+                                <a href="{% url 'templates_manager:template_list' %}" class="btn btn-outline-success">
+                                    <i class="fas fa-eye me-2"></i>Browse Templates
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="d-grid">
+                                <a href="{% url 'resumes:generate' %}" class="btn btn-outline-warning">
+                                    <i class="fas fa-rocket me-2"></i>Start Building
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

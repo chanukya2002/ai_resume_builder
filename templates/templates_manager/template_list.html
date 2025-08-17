@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Choose Template - AI Resume Builder{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h3 class="mb-0">
+                        <i class="fas fa-palette me-2"></i>Choose Your Resume Template
+                    </h3>
+                    <p class="mb-0 mt-2">Select a template that matches your style and industry</p>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for template in templates %}
+                        <div class="col-md-6 col-lg-4 mb-4">
+                            <div class="card h-100 template-card">
+                                {% if template.preview_image %}
+                                    <img src="{{ template.preview_image.url }}" class="card-img-top" alt="{{ template.name }}">
+                                {% else %}
+                                    <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                                        <i class="fas fa-file-alt fa-3x text-muted"></i>
+                                    </div>
+                                {% endif %}
+                                <div class="card-body">
+                                    <h5 class="card-title">{{ template.name }}</h5>
+                                    <p class="card-text">{{ template.description }}</p>
+                                    <div class="mb-3">
+                                        <span class="badge bg-primary">{{ template.category|title }}</span>
+                                    </div>
+                                    <div class="d-grid gap-2">
+                                        <a href="{% url 'templates_manager:template_detail' template.id %}" 
+                                           class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-eye me-1"></i>Preview
+                                        </a>
+                                        <a href="{% url 'resumes:generate' %}?template_id={{ template.id }}" 
+                                           class="btn btn-success btn-sm">
+                                            <i class="fas fa-magic me-1"></i>Use This Template
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="col-12 text-center py-5">
+                            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                            <h4>No templates available</h4>
+                            <p class="text-muted">Please check back later or contact support.</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.template-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    cursor: pointer;
+}
+
+.template-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.template-card .card-img-top {
+    object-fit: cover;
+    height: 200px;
+}
+</style>
+{% endblock %} 

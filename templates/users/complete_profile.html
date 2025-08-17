@@ -1,0 +1,403 @@
+{% extends 'base.html' %}
+
+{% block title %}Complete Profile - AI Resume Builder{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0">
+                        <i class="fas fa-user-edit me-2"></i>Complete Your Profile
+                    </h3>
+                    <p class="mb-0 mt-2">Fill in your details to create professional resumes</p>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <form method="post" id="profileForm">
+                        {% csrf_token %}
+                        
+                        <!-- Personal Information -->
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-user me-2"></i>Personal Information
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="full_name" class="form-label">Full Name *</label>
+                                        <input type="text" class="form-control" id="full_name" name="full_name" 
+                                               value="{{ profile.full_name|default:'' }}" required>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="phone" class="form-label">Phone</label>
+                                        <input type="tel" class="form-control" id="phone" name="phone" 
+                                               value="{{ profile.phone|default:'' }}">
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="email" class="form-label">Email *</label>
+                                        <input type="email" class="form-control" id="email" name="email" 
+                                               value="{{ profile.email|default:'' }}" required>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="location" class="form-label">Location</label>
+                                        <input type="text" class="form-control" id="location" name="location" 
+                                               value="{{ profile.location|default:'' }}" placeholder="City, State/Country">
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-4 mb-3">
+                                        <label for="linkedin" class="form-label">LinkedIn</label>
+                                        <input type="url" class="form-control" id="linkedin" name="linkedin" 
+                                               value="{{ profile.linkedin|default:'' }}">
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label for="github" class="form-label">GitHub</label>
+                                        <input type="url" class="form-control" id="github" name="github" 
+                                               value="{{ profile.github|default:'' }}">
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label for="website" class="form-label">Website</label>
+                                        <input type="url" class="form-control" id="website" name="website" 
+                                               value="{{ profile.website|default:'' }}">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="summary" class="form-label">Professional Summary</label>
+                                    <textarea class="form-control" id="summary" name="summary" rows="4" 
+                                              placeholder="Brief overview of your professional background and goals">{{ profile.summary|default:'' }}</textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Experience -->
+                        <div class="card mb-4">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-briefcase me-2"></i>Work Experience
+                                </h5>
+                                <button type="button" class="btn btn-sm btn-primary" onclick="addExperience()">
+                                    <i class="fas fa-plus me-1"></i>Add Experience
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div id="experienceContainer">
+                                    {% if profile.experience %}
+                                        {% for exp in profile.experience %}
+                                        <div class="experience-entry border rounded p-3 mb-3">
+                                            <div class="row">
+                                                <div class="col-md-6 mb-2">
+                                                    <input type="text" class="form-control" name="exp_company[]" 
+                                                           value="{{ exp.company }}" placeholder="Company Name">
+                                                </div>
+                                                <div class="col-md-6 mb-2">
+                                                    <input type="text" class="form-control" name="exp_title[]" 
+                                                           value="{{ exp.title }}" placeholder="Job Title">
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-md-6 mb-2">
+                                                    <input type="text" class="form-control" name="exp_dates[]" 
+                                                           value="{{ exp.start_date }}" placeholder="Duration (e.g., 2020-2023)">
+                                                </div>
+                                                <div class="col-md-6 mb-2">
+                                                    <input type="text" class="form-control" name="exp_location[]" 
+                                                           value="{{ exp.location }}" placeholder="Location">
+                                                </div>
+                                            </div>
+                                            <div class="mb-2">
+                                                <textarea class="form-control" name="exp_bullets[]" rows="2" 
+                                                          placeholder="Key responsibilities and achievements">{{ exp.bullets.0|default:'' }}</textarea>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-danger" onclick="removeExperience(this)">
+                                                <i class="fas fa-trash me-1"></i>Remove
+                                            </button>
+                                        </div>
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Education -->
+                        <div class="card mb-4">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-graduation-cap me-2"></i>Education
+                                </h5>
+                                <button type="button" class="btn btn-sm btn-primary" onclick="addEducation()">
+                                    <i class="fas fa-plus me-1"></i>Add Education
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div id="educationContainer">
+                                    {% if profile.education %}
+                                        {% for edu in profile.education %}
+                                        <div class="education-entry border rounded p-3 mb-3">
+                                            <div class="row">
+                                                <div class="col-md-6 mb-2">
+                                                    <input type="text" class="form-control" name="edu_institution[]" 
+                                                           value="{{ edu.institution }}" placeholder="Institution Name">
+                                                </div>
+                                                <div class="col-md-6 mb-2">
+                                                    <input type="text" class="form-control" name="edu_degree[]" 
+                                                           value="{{ edu.degree }}" placeholder="Degree">
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-md-4 mb-2">
+                                                    <input type="text" class="form-control" name="edu_date[]" 
+                                                           value="{{ edu.graduation_date }}" placeholder="Graduation Date">
+                                                </div>
+                                                <div class="col-md-4 mb-2">
+                                                    <input type="text" class="form-control" name="edu_major[]" 
+                                                           value="{{ edu.major }}" placeholder="Major/Field">
+                                                </div>
+                                                <div class="col-md-4 mb-2">
+                                                    <input type="text" class="form-control" name="edu_gpa[]" 
+                                                           value="{{ edu.gpa }}" placeholder="GPA (optional)">
+                                                </div>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-danger" onclick="removeEducation(this)">
+                                                <i class="fas fa-trash me-1"></i>Remove
+                                            </button>
+                                        </div>
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Skills -->
+                        <div class="card mb-4">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-code me-2"></i>Skills
+                                </h5>
+                                <button type="button" class="btn btn-sm btn-primary" onclick="addSkill()">
+                                    <i class="fas fa-plus me-1"></i>Add Skill Category
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div id="skillsContainer">
+                                    {% if profile.skills %}
+                                        {% for skill in profile.skills %}
+                                        <div class="skill-entry border rounded p-3 mb-3">
+                                            <div class="row">
+                                                <div class="col-md-4 mb-2">
+                                                    <input type="text" class="form-control" name="skill_category[]" 
+                                                           value="{{ skill.category }}" placeholder="Category (e.g., Programming Languages)">
+                                                </div>
+                                                <div class="col-md-8 mb-2">
+                                                    <input type="text" class="form-control" name="skill_list[]" 
+                                                           value="{{ skill.skills }}" placeholder="Skills (e.g., Python, JavaScript, Java)">
+                                                </div>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-danger" onclick="removeSkill(this)">
+                                                <i class="fas fa-trash me-1"></i>Remove
+                                            </button>
+                                        </div>
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Projects -->
+                        <div class="card mb-4">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-project-diagram me-2"></i>Projects
+                                </h5>
+                                <button type="button" class="btn btn-sm btn-primary" onclick="addProject()">
+                                    <i class="fas fa-plus me-1"></i>Add Project
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div id="projectsContainer">
+                                    {% if profile.projects %}
+                                        {% for proj in profile.projects %}
+                                        <div class="project-entry border rounded p-3 mb-3">
+                                            <div class="row">
+                                                <div class="col-md-6 mb-2">
+                                                    <input type="text" class="form-control" name="proj_name[]" 
+                                                           value="{{ proj.name }}" placeholder="Project Name">
+                                                </div>
+                                                <div class="col-md-6 mb-2">
+                                                    <input type="url" class="form-control" name="proj_url[]" 
+                                                           value="{{ proj.url }}" placeholder="Project URL (optional)">
+                                                </div>
+                                            </div>
+                                            <div class="mb-2">
+                                                <textarea class="form-control" name="proj_description[]" rows="2" 
+                                                          placeholder="Project description">{{ proj.description|default:'' }}</textarea>
+                                            </div>
+                                            <div class="mb-2">
+                                                <input type="text" class="form-control" name="proj_technologies[]" 
+                                                       value="{{ proj.technologies|default:'' }}" placeholder="Technologies used">
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-danger" onclick="removeProject(this)">
+                                                <i class="fas fa-trash me-1"></i>Remove
+                                            </button>
+                                        </div>
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save me-2"></i>Save Profile
+                            </button>
+                            <a href="{% url 'users:dashboard' %}" class="btn btn-secondary btn-lg ms-3">
+                                <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function addExperience() {
+    const container = document.getElementById('experienceContainer');
+    const newEntry = document.createElement('div');
+    newEntry.className = 'experience-entry border rounded p-3 mb-3';
+    newEntry.innerHTML = `
+        <div class="row">
+            <div class="col-md-6 mb-2">
+                <input type="text" class="form-control" name="exp_company[]" placeholder="Company Name">
+            </div>
+            <div class="col-md-6 mb-2">
+                <input type="text" class="form-control" name="exp_title[]" placeholder="Job Title">
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-2">
+                <input type="text" class="form-control" name="exp_dates[]" placeholder="Duration (e.g., 2020-2023)">
+            </div>
+            <div class="col-md-6 mb-2">
+                <input type="text" class="form-control" name="exp_location[]" placeholder="Location">
+            </div>
+        </div>
+        <div class="mb-2">
+            <textarea class="form-control" name="exp_bullets[]" rows="2" placeholder="Key responsibilities and achievements"></textarea>
+        </div>
+        <button type="button" class="btn btn-sm btn-danger" onclick="removeExperience(this)">
+            <i class="fas fa-trash me-1"></i>Remove
+        </button>
+    `;
+    container.appendChild(newEntry);
+}
+
+function removeExperience(button) {
+    button.closest('.experience-entry').remove();
+}
+
+function addEducation() {
+    const container = document.getElementById('educationContainer');
+    const newEntry = document.createElement('div');
+    newEntry.className = 'education-entry border rounded p-3 mb-3';
+    newEntry.innerHTML = `
+        <div class="row">
+            <div class="col-md-6 mb-2">
+                <input type="text" class="form-control" name="edu_institution[]" placeholder="Institution Name">
+            </div>
+            <div class="col-md-6 mb-2">
+                <input type="text" class="form-control" name="edu_degree[]" placeholder="Degree">
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-4 mb-2">
+                <input type="text" class="form-control" name="edu_date[]" placeholder="Graduation Date">
+            </div>
+            <div class="col-md-4 mb-2">
+                <input type="text" class="form-control" name="edu_major[]" placeholder="Major/Field">
+            </div>
+            <div class="col-md-4 mb-2">
+                <input type="text" class="form-control" name="edu_gpa[]" placeholder="GPA (optional)">
+            </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-danger" onclick="removeEducation(this)">
+            <i class="fas fa-trash me-1"></i>Remove
+        </button>
+    `;
+    container.appendChild(newEntry);
+}
+
+function removeEducation(button) {
+    button.closest('.education-entry').remove();
+}
+
+function addSkill() {
+    const container = document.getElementById('skillsContainer');
+    const newEntry = document.createElement('div');
+    newEntry.className = 'skill-entry border rounded p-3 mb-3';
+    newEntry.innerHTML = `
+        <div class="row">
+            <div class="col-md-4 mb-2">
+                <input type="text" class="form-control" name="skill_category[]" placeholder="Category (e.g., Programming Languages)">
+            </div>
+            <div class="col-md-8 mb-2">
+                <input type="text" class="form-control" name="skill_list[]" placeholder="Skills (e.g., Python, JavaScript, Java)">
+            </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-danger" onclick="removeSkill(this)">
+            <i class="fas fa-trash me-1"></i>Remove
+        </button>
+    `;
+    container.appendChild(newEntry);
+}
+
+function removeSkill(button) {
+    button.closest('.skill-entry').remove();
+}
+
+function addProject() {
+    const container = document.getElementById('projectsContainer');
+    const newEntry = document.createElement('div');
+    newEntry.className = 'project-entry border rounded p-3 mb-3';
+    newEntry.innerHTML = `
+        <div class="row">
+            <div class="col-md-6 mb-2">
+                <input type="text" class="form-control" name="proj_name[]" placeholder="Project Name">
+            </div>
+            <div class="col-md-6 mb-2">
+                <input type="url" class="form-control" name="proj_url[]" placeholder="Project URL (optional)">
+            </div>
+        </div>
+        <div class="mb-2">
+            <textarea class="form-control" name="proj_description[]" rows="2" placeholder="Project description"></textarea>
+        </div>
+        <div class="mb-2">
+            <input type="text" class="form-control" name="proj_technologies[]" placeholder="Technologies used">
+        </div>
+        <button type="button" class="btn btn-sm btn-danger" onclick="removeProject(this)">
+            <i class="fas fa-trash me-1"></i>Remove
+        </button>
+    `;
+    container.appendChild(newEntry);
+}
+
+function removeProject(button) {
+    button.closest('.project-entry').remove();
+}
+</script>
+{% endblock %} 
